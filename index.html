@@ -688,9 +688,20 @@ textarea{resize:vertical;min-height:56px;line-height:1.5;font-weight:500}
       <li><b>3</b><span>時間になったら「今から宿題やるよ！」をおす</span></li>
       <li><b>4</b><span>終わったら、宿題の写真をとって送る</span></li>
     </ol>
+    <p class="ai-hint">※きょうだいで使うときは、「おうちの人」で子どもを追加できます。</p>
     <p class="ai-note">※AIに関してはなくても使えるけど、claudeを持っていれば正確に宿題に対して反応してくれるのでログインをおすすめします</p>
     <p class="ai-hint" id="homeAddHint" hidden>※スマホのブラウザのメニューから「ホーム画面に追加」すると、アプリのように使えて、記録も消えにくくなります。</p>
     <button class="btn btn-primary" id="guideClose" type="button">はじめる</button>
+  </div>
+</div>
+<div class="viewer" id="setupAsk" hidden>
+  <div class="viewer-box ask-box" role="dialog" aria-modal="true" aria-labelledby="setupAskTitle">
+    <h2 id="setupAskTitle">まずは、おうちの人に設定してもらってね！</h2>
+    <p class="ask-text">始める時間・宿題の時間・ご褒美を決めてもらおう。<br>きょうだいで使うときは、子どもを追加できるよ（4人まで）。</p>
+    <div class="ask-btns">
+      <button class="btn btn-primary" id="setupAskGo" type="button">設定する</button>
+      <button class="btn btn-sub" id="setupAskDone" type="button">もう設定した</button>
+    </div>
   </div>
 </div>
 <div class="viewer" id="calAsk" hidden>
@@ -4942,7 +4953,28 @@ $('#btnCopyUrl').addEventListener('click', async () => {
 });
 /* ---------------- つかいかた ---------------- */
 function openGuide() { $('#guide').hidden = false; $('#guideClose').focus(); }
-$('#guideClose').addEventListener('click', () => { $('#guide').hidden = true; if (!state.seenGuide) { state.seenGuide = true; save(); } setTimeout(maybeAskCal, 350); });
+$('#guideClose').addEventListener('click', () => {
+  $('#guide').hidden = true;
+  if (!state.seenGuide) {
+    state.seenGuide = true;
+    // はじめて使い方を閉じたときだけ「おうちの人に設定してもらってね」。通知のお知らせは次に開いたときから
+    if (!state.setupAsked) {
+      state.setupAsked = true;
+      state.calAskNext = Math.max(state.calAskNext || 0, (state.openCount || 0) + 1);
+      save();
+      setTimeout(() => { $('#setupAsk').hidden = false; $('#setupAskGo').focus(); }, 300);
+      return;
+    }
+    save();
+  }
+  setTimeout(maybeAskCal, 350);
+});
+$('#setupAskGo').addEventListener('click', () => {
+  $('#setupAsk').hidden = true;
+  show('parent');
+  setTimeout(() => { try { $('#kidsCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }, 80);
+});
+$('#setupAskDone').addEventListener('click', () => { $('#setupAsk').hidden = true; });
 $('#btnGuide').addEventListener('click', openGuide);
 $('#btnGuideTop').addEventListener('click', openGuide);
 
