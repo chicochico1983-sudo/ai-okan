@@ -204,7 +204,19 @@ details.rules summary{cursor:pointer;font-weight:700;color:var(--blue);font-size
 .ask-text{margin:0;font-weight:700;font-size:16px;line-height:1.65;color:var(--ink)}
 .ask-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ask-btns .btn{padding:14px 10px;font-size:16.5px}
-.survey-link{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:900;font-size:14.5px;color:var(--blue);background:var(--surface);border:1.5px dashed color-mix(in srgb, var(--blue) 45%, var(--line));border-radius:14px;padding:9px 12px}
+.survey-link{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:900;font-size:14.5px;color:var(--ink);background:color-mix(in srgb, #F2C230 16%, var(--surface));border:1.5px solid color-mix(in srgb, #E0A800 55%, var(--line));border-radius:14px;padding:9px 12px}
+.survey-link .crown{font-size:17px;line-height:1}
+.top-right{display:flex;align-items:center;gap:8px}
+.guide-btn{appearance:none;border:1.5px solid var(--line);background:var(--surface);color:var(--blue);font:inherit;font-weight:900;font-size:13px;border-radius:999px;padding:7px 12px;white-space:nowrap}
+.brand{white-space:nowrap}
+@media (max-width:389px){
+  .brand{font-size:17px;gap:7px}
+  .brand-mark{width:30px;height:30px}
+  .top-right{gap:6px}
+  .guide-btn{padding:6px 9px;font-size:12px}
+  .top-right .chip{font-size:12px;padding-left:9px;padding-right:9px}
+  .survey-link{font-size:13px;padding:8px 10px}
+}
 .ai-hint{margin:2px 4px 0;font-size:13px;line-height:1.6;color:var(--muted);font-weight:700}
 .early-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .early-choices .btn{padding:16px 10px;font-size:16.5px;line-height:1.35;border-radius:20px}
@@ -372,9 +384,12 @@ textarea{resize:vertical;min-height:56px;line-height:1.5;font-weight:500}
   <section id="s-home" class="screen" aria-label="ホーム">
     <header class="topbar">
       <div class="brand"><span class="brand-mark" id="brandFace" aria-hidden="true"></span><span>AIおかん</span></div>
-      <span class="chip" id="streakChip">れんぞく <b>0</b>日</span>
+      <div class="top-right">
+        <button class="guide-btn" id="btnGuideTop" type="button">使い方を見る</button>
+        <span class="chip" id="streakChip">れんぞく <b>0</b>日</span>
+      </div>
     </header>
-    <a class="survey-link" id="surveyTop" href="#" target="_blank" rel="noopener" hidden>使ってみた感想を、アンケートで教えてね</a>
+    <a class="survey-link" id="surveyTop" href="#" target="_blank" rel="noopener" hidden><span class="crown" aria-hidden="true">👑</span>使ってみた感想を、アンケートで教えてね</a>
 
     <div id="nudge" class="push" role="status" hidden>
       <div class="push-icon" id="pushFace" aria-hidden="true"></div>
@@ -4706,6 +4721,7 @@ $('#btnCopyUrl').addEventListener('click', async () => {
 function openGuide() { $('#guide').hidden = false; $('#guideClose').focus(); }
 $('#guideClose').addEventListener('click', () => { $('#guide').hidden = true; if (!state.seenGuide) { state.seenGuide = true; save(); } setTimeout(maybeAskCal, 350); });
 $('#btnGuide').addEventListener('click', openGuide);
+$('#btnGuideTop').addEventListener('click', openGuide);
 
 /* ---------------- はじまり ---------------- */
 async function boot() {
