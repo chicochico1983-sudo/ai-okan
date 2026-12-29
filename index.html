@@ -206,12 +206,29 @@ details.rules summary{cursor:pointer;font-weight:700;color:var(--blue);font-size
 .ask-btns .btn{padding:14px 10px;font-size:16.5px}
 .survey-link{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:900;font-size:14.5px;color:var(--ink);background:color-mix(in srgb, #F2C230 16%, var(--surface));border:1.5px solid color-mix(in srgb, #E0A800 55%, var(--line));border-radius:14px;padding:9px 12px}
 .survey-link .crown{font-size:17px;line-height:1}
+/* きょうだい（セーブ）の切りかえ */
+.kid-btn{appearance:none;display:inline-flex;align-items:center;gap:4px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:900;font-size:17px;border-radius:999px;padding:4px 10px 4px 12px;max-width:8.5em;min-width:0}
+.kid-btn .kn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kid-btn .caret{flex:none;font-size:12px;color:var(--blue)}
+.kid-list{display:flex;flex-direction:column;gap:10px}
+.kid-opt{appearance:none;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:2px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:900;font-size:18px;border-radius:16px;padding:14px 16px;text-align:left}
+.kid-opt[aria-current="true"]{border-color:var(--blue);background:color-mix(in srgb, var(--blue) 8%, var(--surface))}
+.kid-opt .now{flex:none;font-size:13px;color:var(--blue)}
+.kid-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.kid-rows li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--surface-2)}
+.kid-rows li b{flex:1;min-width:4em;font-size:16px;overflow-wrap:anywhere}
+.kid-rows .mini-btn{font-size:13px;padding:5px 10px}
+.kid-rows .now{font-size:13px;font-weight:900;color:var(--blue)}
+.kid-rows .del{color:#B4442E}
+.kid-add{display:flex;gap:8px;align-items:center}
+.kid-add input{flex:1;min-width:0}
 .top-right{display:flex;align-items:center;gap:8px}
 .guide-btn{appearance:none;border:1.5px solid var(--line);background:var(--surface);color:var(--blue);font:inherit;font-weight:900;font-size:13px;border-radius:999px;padding:7px 12px;white-space:nowrap}
 .brand{white-space:nowrap}
 @media (max-width:389px){
   .brand{font-size:17px;gap:7px}
   .brand-mark{width:30px;height:30px}
+  .kid-btn{font-size:15px;max-width:6.5em;padding:3px 8px 3px 10px}
   .top-right{gap:6px}
   .guide-btn{padding:6px 9px;font-size:12px}
   .top-right .chip{font-size:12px;padding-left:9px;padding-right:9px}
@@ -383,7 +400,7 @@ textarea{resize:vertical;min-height:56px;line-height:1.5;font-weight:500}
   <!-- ============ ホーム ============ -->
   <section id="s-home" class="screen" aria-label="ホーム">
     <header class="topbar">
-      <div class="brand"><span class="brand-mark" id="brandFace" aria-hidden="true"></span><span>AIおかん</span></div>
+      <div class="brand"><span class="brand-mark" id="brandFace" aria-hidden="true"></span><span id="brandName">AIおかん</span><button class="kid-btn" id="btnKid" type="button" hidden aria-label="使う人をかえる"><span class="kn" id="kidName"></span><span class="caret" aria-hidden="true">▼</span></button></div>
       <div class="top-right">
         <button class="guide-btn" id="btnGuideTop" type="button">使い方を見る</button>
         <span class="chip" id="streakChip">れんぞく <b>0</b>日</span>
@@ -556,7 +573,7 @@ textarea{resize:vertical;min-height:56px;line-height:1.5;font-weight:500}
 
   <!-- ============ おうちの人へ ============ -->
   <section id="s-parent" class="screen" aria-label="おうちの人へ" hidden>
-    <header class="page-head"><h1>おうちの人へ</h1><p>おかんからの今週のレポート</p></header>
+    <header class="page-head"><h1>おうちの人へ</h1><p>おかんからの今週のレポート<span id="parentWho"></span></p></header>
     <div class="card">
       <div class="okan-row">
         <div class="okan small" id="repOkan"></div>
@@ -568,6 +585,14 @@ textarea{resize:vertical;min-height:56px;line-height:1.5;font-weight:500}
       <div class="week" id="week"></div>
       <div class="legend"><span class="l1">自分から始めた</span><span class="l2">通知のあとに始めた</span><span class="l3">できなかった</span><span class="l4">土日・宿題なし</span></div>
       <p class="hint">アルバムの写真をひらくと、おうちの人からスタンプとひとことを送れます。届くと、ホームでお知らせします。</p>
+    </div>
+
+    <div class="card" id="kidsCard">
+      <h2>使う子ども（4人まで）</h2>
+      <p class="hint">きょうだいで使うときは、子どもを追加してね。ポイント・記録・アルバム・おかん・宿題の時間は、1人ずつ別々に保存されます。切りかえは、ホームのいちばん上の名前をおします。</p>
+      <ul class="kid-rows" id="kidRows"></ul>
+      <div class="kid-add" id="kidAdd"><input type="text" id="inKidName" maxlength="12" placeholder="追加する子の名前" autocomplete="off" aria-label="追加する子の名前"><button class="mini-btn" id="btnKidAdd" type="button">追加する</button></div>
+      <p class="hint" id="kidMsg" aria-live="polite"></p>
     </div>
 
     <div class="card">
@@ -670,6 +695,15 @@ textarea{resize:vertical;min-height:56px;line-height:1.5;font-weight:500}
     </div>
     <button class="link-btn" id="calAskNever" type="button">このお知らせを出さない</button>
     <button class="btn btn-sub" id="calAskClose" type="button" hidden>とじる</button>
+  </div>
+</div>
+<div class="viewer" id="kidPick" hidden>
+  <div class="viewer-box ask-box" role="dialog" aria-modal="true" aria-labelledby="kidPickTitle">
+    <h2 id="kidPickTitle">だれが使う？</h2>
+    <div class="kid-list" id="kidList"></div>
+    <p class="hint" id="kidPickMsg" aria-live="polite"></p>
+    <p class="hint">名前は「おかん」のページで変えられるよ。子どもの追加は「おうちの人」からできるよ。</p>
+    <button class="btn btn-sub" id="kidPickClose" type="button">とじる</button>
   </div>
 </div>
 <div class="viewer" id="surveyAsk" hidden>
@@ -2734,6 +2768,16 @@ let state = DEFAULT_STATE();
 /* ---------------- 保存（この端末のブラウザ） ---------------- */
 let idb = null, dbTried = false;
 const memAlbum = new Map();
+// きょうだい（セーブ）：この端末で使う子どもの一覧と、いま使っている子
+// 1人目の記録は今までどおり 'state'、2人目からは 'state:2' のように保存する
+let KIDS = { cur: 1, slots: [1] };
+const kidNames = {};
+const stateKey = n => n === 1 ? 'state' : 'state:' + n;
+const multiKids = () => KIDS.slots.length > 1;
+function kidLabel(n) {
+  const name = (n === KIDS.cur ? state.profile.name : kidNames[n]) || '';
+  return name.trim() || `${KIDS.slots.indexOf(n) + 1}人目`;
+}
 function openDB() {
   return new Promise(res => {
     try {
@@ -2766,7 +2810,7 @@ function save() {
   clearTimeout(saveT);
   saveT = setTimeout(async () => {
     if (!idb && !dbTried) { save(); return; } // まだ保存先を開いている途中：あとでもう一度
-    try { await idbDo('kv', 'readwrite', st => st.put(JSON.parse(JSON.stringify(state)), 'state')); }
+    try { await idbDo('kv', 'readwrite', st => st.put(JSON.parse(JSON.stringify(state)), stateKey(KIDS.cur))); }
     catch (e) { $('#storeNote').hidden = false; }
   }, 150);
 }
@@ -2774,7 +2818,7 @@ function save() {
 function flushSave() {
   if (!saveT || !idb) return;
   clearTimeout(saveT); saveT = null;
-  idbDo('kv', 'readwrite', st => st.put(JSON.parse(JSON.stringify(state)), 'state')).catch(() => {});
+  idbDo('kv', 'readwrite', st => st.put(JSON.parse(JSON.stringify(state)), stateKey(KIDS.cur))).catch(() => {});
 }
 window.addEventListener('pagehide', flushSave);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
@@ -2782,7 +2826,19 @@ async function loadState() {
   idb = await openDB();
   if (!idb) { dbTried = true; $('#storeNote').hidden = false; return; }
   try {
-    const s = await idbDo('kv', 'readonly', st => st.get('state'));
+    const k = await idbDo('kv', 'readonly', st => st.get('kids'));
+    if (k && Array.isArray(k.slots)) {
+      const slots = [...new Set(k.slots.map(Number).filter(n => n >= 1 && n <= 4))].sort((a, b) => a - b);
+      if (slots.length) KIDS = { cur: slots.includes(Number(k.cur)) ? Number(k.cur) : slots[0], slots };
+    }
+    for (const n of KIDS.slots) {
+      if (n === KIDS.cur) continue;
+      const o = await idbDo('kv', 'readonly', st => st.get(stateKey(n)));
+      kidNames[n] = (o && o.profile && o.profile.name) || '';
+    }
+  } catch (e) {}
+  try {
+    const s = await idbDo('kv', 'readonly', st => st.get(stateKey(KIDS.cur)));
     if (s && typeof s === 'object') {
       const d = DEFAULT_STATE();
       state = Object.assign(d, s, {
@@ -2800,6 +2856,7 @@ async function loadState() {
   dbTried = true; // 読みこみが終わってから保存を始める（前の記録を上書きしないように）
 }
 async function albumPut(item) {
+  if (item.kid == null) item.kid = KIDS.cur;
   memAlbum.set(item.id, item);
   try { await idbDo('album', 'readwrite', st => st.put(item)); } catch (e) { /* メモリだけに残す */ }
 }
@@ -2807,12 +2864,107 @@ async function albumAll() {
   let list = [];
   try { list = (await idbDo('album', 'readonly', st => st.getAll())) || []; } catch (e) { list = [...memAlbum.values()]; }
   if (!list.length && memAlbum.size) list = [...memAlbum.values()];
-  return list.sort((a, b) => b.ts - a.ts);
+  return list.filter(it => (it.kid || 1) === KIDS.cur).sort((a, b) => b.ts - a.ts);
 }
-async function albumClear() {
-  memAlbum.clear();
-  try { await idbDo('album', 'readwrite', st => st.clear()); } catch (e) {}
+// その子の写真だけを消す（ほかの子の写真は残す）
+async function albumClear(kid = KIDS.cur) {
+  [...memAlbum.values()].forEach(it => { if ((it.kid || 1) === kid) memAlbum.delete(it.id); });
+  try {
+    const all = (await idbDo('album', 'readonly', st => st.getAll())) || [];
+    const ids = all.filter(it => (it.kid || 1) === kid).map(it => it.id);
+    if (ids.length) await idbDo('album', 'readwrite', st => { ids.forEach(id => st.delete(id)); });
+  } catch (e) {}
 }
+
+/* ---------------- きょうだいの切りかえ ---------------- */
+async function putKids() { try { await idbDo('kv', 'readwrite', st => st.put(JSON.parse(JSON.stringify(KIDS)), 'kids')); } catch (e) {} }
+async function switchKid(n) {
+  if (!KIDS.slots.includes(n)) return;
+  if (n === KIDS.cur) { $('#kidPick').hidden = true; return; }
+  clearTimeout(saveT); saveT = null;
+  try { await idbDo('kv', 'readwrite', st => st.put(JSON.parse(JSON.stringify(state)), stateKey(KIDS.cur))); } catch (e) {}
+  KIDS.cur = n; await putKids();
+  location.reload();
+}
+async function addKid(name) {
+  const n = [1, 2, 3, 4].find(x => !KIDS.slots.includes(x));
+  if (!n || !idb) return false;
+  const st = DEFAULT_STATE(); st.profile.name = name;
+  try { await idbDo('kv', 'readwrite', s => s.put(st, stateKey(n))); } catch (e) { return false; }
+  KIDS.slots = [...KIDS.slots, n].sort((a, b) => a - b); kidNames[n] = name;
+  await putKids();
+  await switchKid(n);
+  return true;
+}
+async function removeKid(n) {
+  if (n === KIDS.cur || !KIDS.slots.includes(n)) return;
+  try { await idbDo('kv', 'readwrite', st => st.delete(stateKey(n))); } catch (e) {}
+  await albumClear(n);
+  KIDS.slots = KIDS.slots.filter(x => x !== n); delete kidNames[n];
+  await putKids();
+  renderKids();
+}
+function renderKidBtn() {
+  const m = multiKids();
+  $('#btnKid').hidden = !m; $('#brandName').hidden = m;
+  if (m) $('#kidName').textContent = kidLabel(KIDS.cur);
+  $('#parentWho').textContent = m ? `（${kidLabel(KIDS.cur)}）` : '';
+}
+let kidDelArmed = null;
+function renderKids() {
+  renderKidBtn();
+  $('#kidsCard').hidden = !idb;
+  const ul = $('#kidRows'); ul.innerHTML = '';
+  KIDS.slots.forEach(n => {
+    const li = document.createElement('li');
+    const b = document.createElement('b'); b.textContent = kidLabel(n); li.appendChild(b);
+    if (n === KIDS.cur) {
+      const t = document.createElement('span'); t.className = 'now'; t.textContent = 'いま使っている'; li.appendChild(t);
+    } else {
+      const sw = document.createElement('button'); sw.type = 'button'; sw.className = 'mini-btn'; sw.textContent = 'この子にする';
+      sw.addEventListener('click', () => switchKid(n));
+      const del = document.createElement('button'); del.type = 'button'; del.className = 'mini-btn del'; del.textContent = '消す';
+      del.addEventListener('click', () => {
+        if (kidDelArmed !== n) {
+          kidDelArmed = n; del.textContent = 'もう一回おすと、この子の記録が全部消えます';
+          setTimeout(() => { if (kidDelArmed === n) { kidDelArmed = null; del.textContent = '消す'; } }, 3500);
+          return;
+        }
+        kidDelArmed = null; removeKid(n);
+        $('#kidMsg').textContent = 'その子の記録と写真を消しました。';
+      });
+      li.appendChild(sw); li.appendChild(del);
+    }
+    ul.appendChild(li);
+  });
+  const full = KIDS.slots.length >= 4;
+  $('#kidAdd').hidden = full;
+  if (full) $('#kidMsg').textContent = '4人まで登録できます。';
+}
+function openKidPick() {
+  const box = $('#kidList'); box.innerHTML = '';
+  const busy = !!state.session;
+  $('#kidPickMsg').textContent = busy ? '宿題のとちゅうだよ。終わってから切りかえてね。' : '';
+  KIDS.slots.forEach(n => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'kid-opt';
+    b.setAttribute('aria-current', String(n === KIDS.cur));
+    const nm = document.createElement('span'); nm.textContent = kidLabel(n); b.appendChild(nm);
+    if (n === KIDS.cur) { const t = document.createElement('span'); t.className = 'now'; t.textContent = 'いま使っている'; b.appendChild(t); }
+    b.disabled = busy && n !== KIDS.cur;
+    b.addEventListener('click', () => switchKid(n));
+    box.appendChild(b);
+  });
+  $('#kidPick').hidden = false;
+}
+$('#btnKid').addEventListener('click', openKidPick);
+$('#kidPickClose').addEventListener('click', () => { $('#kidPick').hidden = true; });
+$('#btnKidAdd').addEventListener('click', async () => {
+  const name = $('#inKidName').value.trim();
+  if (state.session) { $('#kidMsg').textContent = '宿題のとちゅうは追加できません。終わってからにしてね。'; return; }
+  $('#btnKidAdd').disabled = true;
+  const ok = await addKid(name);
+  if (!ok) { $('#btnKidAdd').disabled = false; $('#kidMsg').textContent = '追加できませんでした。'; }
+});
 
 /* ---------------- 日付 ---------------- */
 const pad = n => String(n).padStart(2, '0');
@@ -3313,7 +3465,7 @@ function renderRules() {
   $('#rulesList').innerHTML = items.map(([a, b]) => `<li><span>${a}</span><b>${b}</b></li>`).join('');
 }
 function renderHome() {
-  renderBrand(); renderMeter();
+  renderBrand(); renderMeter(); renderKidBtn();
   const today = dstr();
   const s = state.session;
   $('#resumeNote').hidden = !s;
@@ -4176,7 +4328,7 @@ function renderOkanSettings() {
   }[state.okan.strict];
   say('pvBubble', 'pvOkan', line('greet'), 'normal', false);
 }
-$('#inName').addEventListener('input', e => { state.profile.name = e.target.value.trim(); save(); });
+$('#inName').addEventListener('input', e => { state.profile.name = e.target.value.trim(); save(); renderKidBtn(); });
 $('#segDialect').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.okan.dialect = b.dataset.v; save(); renderOkanSettings(); speak($('#pvBubble p').textContent); });
 $('#segStrict').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.dataset.v === state.okan.strict) return;
@@ -4238,6 +4390,7 @@ function reportText(w) {
   return t;
 }
 function renderParent() {
+  renderKids();
   const w = weekStats();
   say('repBubble', 'repOkan', reportText(w), 'watch', false);
   renderRepAI();
@@ -4642,7 +4795,7 @@ function calFirstDate() {
   return d;
 }
 const calStamp = d => `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}T${pad2(d.getHours())}${pad2(d.getMinutes())}00`;
-const calTitle = () => 'AIおかん：' + (CAL_L[combo()] || CAL_L['std-normal']);
+const calTitle = () => 'AIおかん' + (multiKids() ? `（${kidLabel(KIDS.cur)}）` : '') + '：' + (CAL_L[combo()] || CAL_L['std-normal']);
 function icsEsc(t) { return String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }
 // 1行75バイトまでで折り返す（日本語が途中で切れないように）
 function icsFold(lineStr) {
