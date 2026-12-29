@@ -399,7 +399,6 @@ textarea{resize:vertical;min-height:56px;line-height:1.5;font-weight:500}
       </div>
     </div>
     <div id="penaltyNote" class="notice" hidden></div>
-    <div id="moveNote" class="notice" hidden>iPhoneで記録が消えてしまうときは、新しいリンクを使ってね。 <a class="mini-btn" id="moveLink" href="#" target="_blank" rel="noopener" style="text-decoration:none">新しいリンクをひらく</a></div>
     <div id="parentMsg" class="notice" hidden>おうちの人から、ひとことが届いてるよ！ <button class="mini-btn" id="btnParentMsg" type="button">アルバムを見る</button></div>
     <div id="resumeNote" class="notice" hidden>宿題のとちゅうです。<button class="mini-btn" id="btnResume" type="button">タイマーにもどる</button></div>
 
@@ -4794,9 +4793,7 @@ async function boot() {
     if (state.session.doneAt) { show('timer'); startTick(); }
     else { show('timer'); renderStatus(); $('#tGoal').textContent = state.session.goalShown ? '目標の時間クリア！' : `目標 ${state.settings.minutes}分`; $('#timerBubble p').textContent = '宿題のつづきだよ。'; renderOkan($('#timerOkan'), 'watch'); startTick(); }
   } else show('home');
-  if (IN_CLAUDE) {
-    $('#moveLink').href = GH_URL; $('#moveNote').hidden = false;
-  } else {
+  if (!IN_CLAUDE) {
     $$('.ai-note').forEach(e => { e.hidden = true; });
     const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
     $('#homeAddHint').hidden = !!standalone;
