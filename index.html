@@ -78,6 +78,11 @@ p{margin:0}
 @keyframes drop{from{transform:translateY(-12px);opacity:.3}to{transform:none;opacity:1}}
 
 .notice{background:var(--warn-soft);color:var(--warn-ink);border-radius:14px;padding:10px 14px;font-weight:700;font-size:14px}
+.notice.gone{display:none!important}
+.notice.inapp{display:flex;flex-direction:column;gap:6px;line-height:1.6}
+.notice.inapp b{font-size:15px}
+.inapp-btns{display:flex;gap:8px;flex-wrap:wrap}
+.inapp-btns .mini-btn{text-decoration:none;display:inline-flex;align-items:center}
 
 /* おかん */
 .okan-stage{display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:4px}
@@ -395,7 +400,12 @@ textarea{resize:vertical;min-height:56px;line-height:1.5;font-weight:500}
 <body>
 
 <div class="app" id="app">
-  <div id="storeNote" class="notice" hidden>この画面では記録を保存できません。アプリを閉じると記録が消えます。</div>
+  <div id="storeNote" class="notice" hidden>この画面では記録を保存できません。アプリを閉じると記録が消えます。（プライベートブラウズや、アプリの中のブラウザだと保存できないことがあります）</div>
+  <div id="inappNote" class="notice inapp" hidden>
+    <b id="inappTitle">LINEの中で開いているので、記録が保存されません。</b>
+    <span id="inappHow"></span>
+    <div class="inapp-btns"><a class="mini-btn" id="inappOpen" href="#" hidden>ブラウザで開く</a><button class="mini-btn" id="inappCopy" type="button">リンクをコピー</button></div>
+  </div>
 
   <!-- ============ ホーム ============ -->
   <section id="s-home" class="screen" aria-label="ホーム">
@@ -2691,7 +2701,13 @@ const GH_URL = 'https://chicochico1983-sudo.github.io/ai-okan/';
 // Claudeの中で開いているか（自分のサイトではAIは使えない）
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const APP_URL = IN_CLAUDE ? CLAUDE_URL : GH_URL; // カレンダーから開くリンク
-const SHARE_URL = GH_URL; // 友だちにすすめるリンク（iPhoneでも記録が残る方）
+// 友だちにすすめるリンク。LINEで送ってタップしても、LINEの中ではなくSafariやChromeで開くように
+const SHARE_URL = GH_URL + '?openExternalBrowser=1';
+// LINEなどのアプリの中のブラウザ（記録が保存できないことがある）
+const UA = navigator.userAgent || '';
+const IN_LINE = / Line\//i.test(UA);
+const IN_APP = !IN_CLAUDE && (IN_LINE || /FBAN|FBAV|FB_IAB|Instagram|MicroMessenger|KAKAOTALK/i.test(UA));
+const IS_IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // Claudeなしで写真チェックをするときのAPI（Cloudflare Workers）。空のときは使わない
 const API_URL = '';
 const SELF_MILESTONES = [3, 5, 10, 15, 20, 30, 40, 50, 60, 75, 90, 100, 120, 150];
@@ -2913,7 +2929,6 @@ function renderKidBtn() {
 let kidDelArmed = null;
 function renderKids() {
   renderKidBtn();
-  $('#kidsCard').hidden = !idb;
   const ul = $('#kidRows'); ul.innerHTML = '';
   KIDS.slots.forEach(n => {
     const li = document.createElement('li');
@@ -2938,8 +2953,9 @@ function renderKids() {
     ul.appendChild(li);
   });
   const full = KIDS.slots.length >= 4;
-  $('#kidAdd').hidden = full;
-  if (full) $('#kidMsg').textContent = '4人まで登録できます。';
+  $('#kidAdd').hidden = full || !idb;
+  if (!idb) $('#kidMsg').textContent = 'この画面では記録を保存できないので、子どもを追加できません。SafariやChromeで開いてね。';
+  else if (full) $('#kidMsg').textContent = '4人まで登録できます。';
 }
 function openKidPick() {
   const box = $('#kidList'); box.innerHTML = '';
@@ -4946,6 +4962,23 @@ async function boot() {
     if (state.session.doneAt) { show('timer'); startTick(); }
     else { show('timer'); renderStatus(); $('#tGoal').textContent = state.session.goalShown ? '目標の時間クリア！' : `目標 ${state.settings.minutes}分`; $('#timerBubble p').textContent = '宿題のつづきだよ。'; renderOkan($('#timerOkan'), 'watch'); startTick(); }
   } else show('home');
+  if (IN_APP) {
+    // LINEなどの中で開いたとき：SafariやChromeで開きなおしてもらう
+    $('#storeNote').classList.add('gone'); // 同じ内容のお知らせは1つだけにする
+    const app = IN_LINE ? 'LINE' : 'アプリ';
+    $('#inappTitle').textContent = idb ? `${app}の中で開いていると、記録が消えてしまうことがあります。` : `${app}の中で開いているので、記録が保存されません。`;
+    $('#inappHow').textContent = IN_LINE
+      ? `下の「ブラウザで開く」をおしてね。開かないときは、画面の「︙」や共有ボタンから「${IS_IOS ? 'Safariで開く' : 'ブラウザで開く'}」を選んでね。`
+      : `画面の「︙」や共有ボタンから「${IS_IOS ? 'Safariで開く' : 'ブラウザで開く'}」を選んでね。うまくいかないときは、リンクをコピーして${IS_IOS ? 'Safari' : 'Chrome'}に貼ってね。`;
+    if (IN_LINE) { $('#inappOpen').href = SHARE_URL; $('#inappOpen').hidden = false; }
+    $('#inappNote').hidden = false;
+    $('#inappCopy').addEventListener('click', async () => {
+      const b = $('#inappCopy');
+      try { await navigator.clipboard.writeText(GH_URL); b.textContent = 'コピーしました'; }
+      catch (e) { b.textContent = GH_URL; }
+      setTimeout(() => { b.textContent = 'リンクをコピー'; }, 4000);
+    });
+  }
   if (!IN_CLAUDE) {
     $$('.ai-note').forEach(e => { e.hidden = true; });
     const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
@@ -4957,7 +4990,8 @@ async function boot() {
   if (state.calDeclined && !state.calAskNext) { state.calAskNext = state.openCount + 5; delete state.calDeclined; }
   save();
   renderSurvey();
-  if (!state.seenGuide) openGuide();
+  if (IN_APP) { /* LINEなどの中では、まずブラウザで開きなおしてもらう（使い方はそのあと） */ }
+  else if (!state.seenGuide) openGuide();
   else setTimeout(maybeAskCal, 600);
 }
 boot();
