@@ -2659,6 +2659,8 @@ const GH_URL = 'https://chicochico1983-sudo.github.io/ai-okan/';
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const APP_URL = IN_CLAUDE ? CLAUDE_URL : GH_URL; // カレンダーから開くリンク
 const SHARE_URL = GH_URL; // 友だちにすすめるリンク（iPhoneでも記録が残る方）
+// Claudeなしで写真チェックをするときのAPI（Cloudflare Workers）。空のときは使わない
+const API_URL = '';
 const SELF_MILESTONES = [3, 5, 10, 15, 20, 30, 40, 50, 60, 75, 90, 100, 120, 150];
 const PARENT_STAMPS = [['hanamaru', 'はなまる'], ['sugoi', 'すごい！'], ['erai', 'えらい！'], ['mita', '見たよ'], ['arigato', 'ありがとう']];
 
@@ -3749,7 +3751,7 @@ $('#fileHw').addEventListener('change', async e => {
       $('#fileHw').value = '';
       return;
     }
-    if (!isVideo && aiBlob && aiReady() && sampleImg) {
+    if (!isVideo && aiBlob && photoAIReady()) {
       const mine = pending;
       hint.textContent = 'おかんが写真をチェックしてるよ…';
       const res = await aiCheckPhoto(aiBlob);
@@ -3773,7 +3775,7 @@ $('#fileHw').addEventListener('change', async e => {
 // AIに「宿題が写っているか」を見てもらい、宿題ならほめ言葉も一緒にもらう（1回で済ませる）
 // 答えが来ない・エラーのときは null（ふつうに送れるようにする）
 async function aiCheckPhoto(blob) {
-  if (!sampleFn || typeof sampleFn.json !== 'function') return null;
+  if (!(sampleFn && !aiOff && sampleImg && typeof sampleFn.json === 'function')) return apiOk ? apiCheckPhoto(blob) : null;
   const dialect = isKan() ? '関西弁で話すおかん' : '標準語で話すお母さん';
   const strict = { gentle: 'やさしい（とにかくあたたかく）', normal: 'ふつう（あたたかく、少しはげます）', sparta: 'スパルタ（きびしめだけど愛がある。けなさない）' }[state.okan.strict];
   const name = (state.profile.name || '').trim();
@@ -3805,6 +3807,54 @@ async function aiCheckPhoto(blob) {
     if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed', 'images_unavailable'].includes(code)) { aiOff = true; updateAIStatus(); }
     return null;
   } finally { clearTimeout(timer); }
+}
+// Claudeがない人用：自分のAPI（Cloudflare Workers）に写真を送って見てもらう
+// 送るのは写真とおかんの話し方だけ（名前は送らない）。だめなときは null
+function deviceId() {
+  if (!state.deviceId) {
+    let id = '';
+    try { id = crypto.randomUUID().replace(/-/g, ''); } catch (e) {}
+    if (!id) id = Array.from({ length: 24 }, () => Math.floor(Math.random() * 36).toString(36)).join('');
+    state.deviceId = id; save();
+  }
+  return state.deviceId;
+}
+function blobToB64(blob) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(String(fr.result).split(',')[1] || '');
+    fr.onerror = () => rej(fr.error);
+    fr.readAsDataURL(blob);
+  });
+}
+async function apiCheckPhoto(blob) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => { try { ctl.abort(); } catch (e) {} }, 25000);
+  try {
+    const image = await blobToB64(blob);
+    const r = await fetch(API_URL + '/check', {
+      method: 'POST', signal: ctl.signal,
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ image, type: blob.type || 'image/jpeg', dialect: isKan() ? 'kan' : 'std', strict: state.okan.strict, device: deviceId() })
+    });
+    if (r.status === 503) { apiOk = false; updateAIStatus(); return null; }
+    if (!r.ok) return null;
+    const j = await r.json();
+    if (!j || typeof j.homework !== 'boolean') return null;
+    return { homework: j.homework, praise: j.homework ? String(j.praise || '').trim() : '' };
+  } catch (e) {
+    return null;
+  } finally { clearTimeout(timer); }
+}
+let apiOk = false;
+async function checkApi() {
+  if (IN_CLAUDE || !API_URL) return;
+  try {
+    const r = await fetch(API_URL + '/health', { cache: 'no-store' });
+    const j = await r.json();
+    apiOk = !!(j && j.ready);
+  } catch (e) { apiOk = false; }
+  updateAIStatus();
 }
 
 $('#btnSend').addEventListener('click', async () => {
@@ -4410,6 +4460,9 @@ function updateAIStatus() {
   if (sampleFn && !aiOff) {
     sw.disabled = false;
     st.textContent = (sampleImg ? '写真ほめ（添削はしません）・' : '') + '今週のレポート・卒業の手紙でAIを使います。はじめて使うときに許可の確認が出ます。';
+  } else if (apiOk) {
+    sw.disabled = false;
+    st.textContent = '写真チェックでAIを使います（宿題が写っているかを見て、ひとことほめます。添削はしません）。写真はチェックのためだけに送り、保存はしません。';
   } else {
     sw.disabled = true;
     st.textContent = aiOff ? 'AIは、この画面ではオフになりました。いつものセリフで話します。' : 'この画面ではAIが使えません。いつものセリフで話します。';
@@ -4420,6 +4473,8 @@ function updateAIStatus() {
 /* ---------------- ポイントでAI：今週のレポート・卒業の手紙 ---------------- */
 const AI_OFF_CODES = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'];
 const aiReady = () => !!sampleFn && !aiOff && !!state.settings.aiPraise;
+// 写真チェックは、Claudeの中ならClaude、外なら自分のAPIで
+const photoAIReady = () => !!state.settings.aiPraise && ((!!sampleFn && !aiOff && sampleImg) || apiOk);
 function aiVoice() {
   return {
     dialect: isKan() ? '関西弁で話すおかん' : '標準語で話すお母さん',
@@ -4746,6 +4801,7 @@ async function boot() {
     const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
     $('#homeAddHint').hidden = !!standalone;
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+    checkApi();
   }
   state.openCount = (state.openCount || 0) + 1;
   if (state.calDeclined && !state.calAskNext) { state.calAskNext = state.openCount + 5; delete state.calDeclined; }

@@ -1,0 +1,27 @@
+# AIおかんの「AIを呼ぶ係」（Cloudflare Workers）
+# Cloudflareで作るWorkerの名前は、この name と同じ「ai-okan-api」にしてください
+name = "ai-okan-api"
+main = "worker/index.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+[vars]
+# このアプリ以外のページからは使えないようにする
+ALLOWED_ORIGINS = "https://chicochico1983-sudo.github.io"
+# 1日に使える回数（日本時間で毎日0時にリセット）
+LIMIT_DEVICE = "15"   # 1台のスマホ
+LIMIT_IP = "40"       # 同じネット回線
+LIMIT_TOTAL = "300"   # 全員の合計
+# 使うAIのモデル
+MODEL = "claude-haiku-5-5"
+# "1" にすると、AIを一時的に止める
+PAUSED = "0"
+
+# 回数を数える係（無料プランで使えるSQLite版）
+[[durable_objects.bindings]]
+name = "COUNTER"
+class_name = "Counter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Counter"]
